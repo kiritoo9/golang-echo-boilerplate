@@ -1,6 +1,4 @@
-# Wekomerz Backend API
-
-A real-time order management system that integrates with WhatsApp for incoming orders, featuring Kanban-style status management, live chat, loyalty points system, and administrative utilities.
+# Backend API Boilerplate
 
 ## Technology Stack
 
@@ -87,12 +85,12 @@ DB_HOST=localhost
 DB_PORT=5432
 DB_USER=postgres
 DB_PASSWORD=your_password
-DB_NAME=wekomerz_dev
+DB_NAME=db_app
 ```
 
 5. Run migrations:
 ```bash
-psql -h localhost -U postgres -d wekomerz_dev -f migrations/000001_create_users.sql
+psql -h localhost -U postgres -d db_app -f migrations/000001_create_users.sql
 ```
 
 6. Run seeder:
@@ -186,11 +184,11 @@ Authorization: Bearer <access_token>
 After running the seeder, you can login with:
 
 **Admin User:**
-- Email: `admin@wekomerz.com`
+- Email: `admin@mail.com`
 - Password: `password123!`
 
 **Staff User:**
-- Email: `staff@wekomerz.com`
+- Email: `staff@mail.com`
 - Password: `password123!`
 
 ## Environment Variables
@@ -198,13 +196,13 @@ After running the seeder, you can login with:
 | Variable | Description | Default |
 |----------|-------------|----------|
 | `APP_PORT` | Server port | 8080 |
-| `APP_NAME` | Application name | Wekomerz API |
+| `APP_NAME` | Application name | Backend API |
 | `APP_ENV` | Environment | development |
 | `DB_HOST` | Database host | localhost |
 | `DB_PORT` | Database port | 5432 |
 | `DB_USER` | Database user | postgres |
 | `DB_PASSWORD` | Database password | - |
-| `DB_NAME` | Database name | wekomerz |
+| `DB_NAME` | Database name | app_db |
 | `DB_SSLMODE` | Database SSL mode | disable |
 | `JWT_SECRET` | JWT secret key | - |
 | `JWT_ACCESS_EXPIRY` | Access token expiry | 15m |
