@@ -1,0 +1,527 @@
+basePath: /
+definitions:
+  internal_delivery_http_handler.UploadRequest:
+    properties:
+      base64_data:
+        type: string
+      category:
+        type: string
+      filename:
+        type: string
+    required:
+    - base64_data
+    - filename
+    type: object
+  wekomerz-backend_internal_domain_entity.User:
+    properties:
+      created_at:
+        type: string
+      email:
+        type: string
+      full_name:
+        type: string
+      id:
+        type: string
+      is_active:
+        type: boolean
+      role:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  wekomerz-backend_internal_usecase.CreateUserRequest:
+    properties:
+      email:
+        type: string
+      full_name:
+        type: string
+      password:
+        minLength: 6
+        type: string
+      role:
+        type: string
+    required:
+    - email
+    - full_name
+    - password
+    - role
+    type: object
+  wekomerz-backend_internal_usecase.LoginRequest:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  wekomerz-backend_internal_usecase.LoginResponse:
+    properties:
+      access_token:
+        type: string
+      refresh_token:
+        type: string
+      user:
+        $ref: '#/definitions/wekomerz-backend_internal_usecase.UserResponse'
+    type: object
+  wekomerz-backend_internal_usecase.RefreshTokenRequest:
+    properties:
+      refresh_token:
+        type: string
+    required:
+    - refresh_token
+    type: object
+  wekomerz-backend_internal_usecase.UpdateUserRequest:
+    properties:
+      email:
+        type: string
+      full_name:
+        type: string
+      is_active:
+        type: boolean
+      password:
+        minLength: 6
+        type: string
+      role:
+        type: string
+    type: object
+  wekomerz-backend_internal_usecase.UserResponse:
+    properties:
+      email:
+        type: string
+      full_name:
+        type: string
+      id:
+        type: string
+      role:
+        type: string
+    type: object
+  wekomerz-backend_pkg_filestorage.FileResponse:
+    properties:
+      file_path:
+        type: string
+      filename:
+        type: string
+      mime_type:
+        type: string
+      size:
+        type: integer
+      url:
+        type: string
+    type: object
+  wekomerz-backend_pkg_filestorage.FileURL:
+    properties:
+      url:
+        type: string
+    type: object
+  wekomerz-backend_pkg_response.ErrorInfo:
+    properties:
+      code:
+        type: string
+      details:
+        type: string
+      message:
+        type: string
+    type: object
+  wekomerz-backend_pkg_response.MetaInfo:
+    properties:
+      dir:
+        type: string
+      limit:
+        type: integer
+      order:
+        type: string
+      page:
+        type: integer
+      total_data:
+        type: integer
+      total_pages:
+        type: integer
+    type: object
+  wekomerz-backend_pkg_response.Response:
+    properties:
+      data: {}
+      error:
+        $ref: '#/definitions/wekomerz-backend_pkg_response.ErrorInfo'
+      message:
+        type: string
+      meta:
+        $ref: '#/definitions/wekomerz-backend_pkg_response.MetaInfo'
+      success:
+        type: boolean
+    type: object
+host: localhost:5000
+info:
+  contact:
+    email: support@wekomerz.com
+    name: Wekomerz Support
+    url: http://www.swagger.io/support
+  description: This is the Wekomerz backend API documentation
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+  termsOfService: http://swagger.io/terms/
+  title: Wekomerz API
+  version: "1.0"
+paths:
+  /api/v1/auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Authenticate user with email and password
+      parameters:
+      - description: Login credentials
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/wekomerz-backend_internal_usecase.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/wekomerz-backend_pkg_response.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/wekomerz-backend_internal_usecase.LoginResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/wekomerz-backend_pkg_response.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/wekomerz-backend_pkg_response.Response'
+      summary: User login
+      tags:
+      - auth
+  /api/v1/auth/refresh:
+    post:
+      consumes:
+      - application/json
+      description: Generate new access token using refresh token
+      parameters:
+      - description: Refresh token
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/wekomerz-backend_internal_usecase.RefreshTokenRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/wekomerz-backend_pkg_response.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/wekomerz-backend_internal_usecase.LoginResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/wekomerz-backend_pkg_response.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/wekomerz-backend_pkg_response.Response'
+      summary: Refresh access token
+      tags:
+      - auth
+  /api/v1/files/{file_path}:
+    get:
+      description: Get URL for an uploaded file
+      parameters:
+      - description: File path (relative to upload directory)
+        in: path
+        name: file_path
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/wekomerz-backend_pkg_response.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/wekomerz-backend_pkg_filestorage.FileURL'
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/wekomerz-backend_pkg_response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/wekomerz-backend_pkg_response.Response'
+      security:
+      - BearerAuth: []
+      summary: Get file URL
+      tags:
+      - Files
+  /api/v1/files/upload:
+    post:
+      consumes:
+      - application/json
+      description: Upload a file from base64 string
+      parameters:
+      - description: File upload request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_delivery_http_handler.UploadRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/wekomerz-backend_pkg_response.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/wekomerz-backend_pkg_filestorage.FileResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/wekomerz-backend_pkg_response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/wekomerz-backend_pkg_response.Response'
+      security:
+      - BearerAuth: []
+      summary: Upload file
+      tags:
+      - Files
+  /api/v1/users:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve list of all users with pagination, search, and ordering
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: Items per page
+        in: query
+        name: limit
+        type: integer
+      - description: Search by email or full name
+        in: query
+        name: search
+        type: string
+      - default: created_at
+        description: Order by field
+        in: query
+        name: order
+        type: string
+      - default: DESC
+        description: Sort direction (ASC or DESC)
+        in: query
+        name: dir
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/wekomerz-backend_pkg_response.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/wekomerz-backend_internal_domain_entity.User'
+                  type: array
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/wekomerz-backend_pkg_response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/wekomerz-backend_pkg_response.Response'
+      security:
+      - BearerAuth: []
+      summary: Get all users with pagination
+      tags:
+      - users
+    post:
+      consumes:
+      - application/json
+      description: Create a new user account
+      parameters:
+      - description: User data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/wekomerz-backend_internal_usecase.CreateUserRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/wekomerz-backend_pkg_response.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/wekomerz-backend_internal_domain_entity.User'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/wekomerz-backend_pkg_response.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/wekomerz-backend_pkg_response.Response'
+      security:
+      - BearerAuth: []
+      summary: Create user
+      tags:
+      - users
+  /api/v1/users/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: Soft delete a user account
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/wekomerz-backend_pkg_response.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/wekomerz-backend_pkg_response.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/wekomerz-backend_pkg_response.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/wekomerz-backend_pkg_response.Response'
+      security:
+      - BearerAuth: []
+      summary: Delete user
+      tags:
+      - users
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a specific user by their ID
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/wekomerz-backend_pkg_response.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/wekomerz-backend_internal_domain_entity.User'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/wekomerz-backend_pkg_response.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/wekomerz-backend_pkg_response.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/wekomerz-backend_pkg_response.Response'
+      security:
+      - BearerAuth: []
+      summary: Get user by ID
+      tags:
+      - users
+    put:
+      consumes:
+      - application/json
+      description: Update user information
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Updated user data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/wekomerz-backend_internal_usecase.UpdateUserRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/wekomerz-backend_pkg_response.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/wekomerz-backend_internal_domain_entity.User'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/wekomerz-backend_pkg_response.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/wekomerz-backend_pkg_response.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/wekomerz-backend_pkg_response.Response'
+      security:
+      - BearerAuth: []
+      summary: Update user
+      tags:
+      - users
+securityDefinitions:
+  BearerAuth:
+    description: Type "Bearer" followed by a space and JWT token.
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
