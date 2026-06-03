@@ -1,57 +1,35 @@
-package database
+package pgsql
 
 import (
 	"fmt"
 	"log"
-	"time"
+	"strings"
+	"wecomerz-be/configs"
 
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 )
 
-var DB *gorm.DB
+func Connection(config configs.Config) (*gorm.DB, *string) {
+	dsn := fmt.Sprintf(
+		`host=%s port=%s user=%s password=%s dbname=%s sslmode=disable`,
+		config.DBHost, config.DBPort, config.DBUser, config.DBPass, config.DBName,
+	)
 
-type Database struct {
-	*gorm.DB
-}
+	gormConfig := &gorm.Config{}
+	if config.Env != "" && strings.ToLower(config.Env) == "development" {
+		// only show query log on dev mode
+		gormConfig = &gorm.Config{
+			Logger: logger.Default.LogMode(logger.Info),
+		}
+	}
 
-func InitDB(host, user, password, dbname, port string) (*gorm.DB, error) {
-	dsn := fmt.Sprintf("host=%s user=%s password=%s dbname=%s port=%s sslmode=disable TimeZone=Asia/Jakarta",
-		host, user, password, dbname, port)
-
-	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
-		Logger: logger.Default.LogMode(logger.Info),
-	})
+	DB, err := gorm.Open(postgres.Open(dsn), gormConfig)
 	if err != nil {
-		return nil, fmt.Errorf("failed to connect to database: %v", err)
+		log.Fatal("Failed to connect to database", err)
 	}
 
-	sqlDB, err := db.DB()
-	if err != nil {
-		return nil, fmt.Errorf("failed to get database instance: %v", err)
-	}
-
-	// Set connection pool settings
-	sqlDB.SetMaxIdleConns(10)
-	sqlDB.SetMaxOpenConns(100)
-	sqlDB.SetConnMaxLifetime(time.Hour)
-
-	// Test connection
-	if err := sqlDB.Ping(); err != nil {
-		return nil, fmt.Errorf("failed to ping database: %v", err)
-	}
-
-	log.Println("Database connection established successfully")
-	DB = db
-
-	return db, nil
-}
-
-func CloseDB(db *gorm.DB) error {
-	sqlDB, err := db.DB()
-	if err != nil {
-		return err
-	}
-	return sqlDB.Close()
+	// send db to global connection
+	return DB, nil
 }

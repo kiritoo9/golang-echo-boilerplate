@@ -1,9 +1,11 @@
 package configs
 
 import (
+	"fmt"
 	"log"
 	"os"
 	"strconv"
+	"strings"
 
 	"github.com/joho/godotenv"
 )
@@ -19,23 +21,27 @@ type Config struct {
 	DBName string
 	DBPort string
 
+	JwtKey string
+
 	Env string
 }
 
-var AppConfig *Config
+func LoadConfig() Config {
+	env := os.Getenv("ENV")
+	AppEnv := "development"
+	if env != "" {
+		AppEnv = strings.ToLower(env)
+	}
 
-func LoadConfig(env string) error {
 	// Load environment file based on env parameter
-	envFile := ".env." + env
-	if err := godotenv.Load(envFile); err != nil {
-		log.Printf("Warning: Error loading %s file: %v", envFile, err)
-		// Fallback to default .env file
+	if err := godotenv.Load(fmt.Sprintf(".env.%s", AppEnv)); err != nil {
+		log.Printf("Warning: Error loading .env.%s file: %v", AppEnv, err)
 		if err := godotenv.Load(); err != nil {
 			log.Printf("Warning: Error loading .env file: %v", err)
 		}
 	}
 
-	AppConfig = &Config{
+	return Config{
 		AppName: getEnv("APP_NAME", "wecomerz-be"),
 		AppPort: getEnv("APP_PORT", "8080"),
 		AppVer:  getEnv("APP_VER", "1.0.0"),
@@ -46,10 +52,10 @@ func LoadConfig(env string) error {
 		DBName: getEnv("DB_NAME", "wecomerz_db"),
 		DBPort: getEnv("DB_PORT", "5432"),
 
-		Env: env,
-	}
+		JwtKey: getEnv("JWT_KEY", "super-secret-key"),
 
-	return nil
+		Env: AppEnv,
+	}
 }
 
 func getEnv(key, defaultValue string) string {
