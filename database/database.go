@@ -11,7 +11,7 @@ import (
 	"gorm.io/gorm/logger"
 )
 
-func Connection(config configs.Config) (*gorm.DB, *string) {
+func Connection(config configs.Config) *gorm.DB {
 	dsn := fmt.Sprintf(
 		`host=%s port=%s user=%s password=%s dbname=%s sslmode=disable`,
 		config.DBHost, config.DBPort, config.DBUser, config.DBPass, config.DBName,
@@ -29,7 +29,5 @@ func Connection(config configs.Config) (*gorm.DB, *string) {
 	if err != nil {
 		log.Fatal("Failed to connect to database", err)
 	}
-
-	// send db to global connection
-	return DB, nil
+	return DB
 }

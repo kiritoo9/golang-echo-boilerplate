@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"wecomerz-be/configs"
+	"wecomerz-be/internal/bootstrap"
 
-	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
 	echoSwagger "github.com/swaggo/echo-swagger"
 
@@ -15,13 +15,11 @@ import (
 )
 
 func main() {
-	// define core entities
 	CONFIG := configs.LoadConfig()
-	// DB, _ := pgsql.Connection(CONFIG)
-	e := echo.New()
+	app := bootstrap.NewApp(&CONFIG)
 
 	// cors handler
-	e.Use(middleware.CORSWithConfig(middleware.CORSConfig{
+	app.Echo.Use(middleware.CORSWithConfig(middleware.CORSConfig{
 		AllowOrigins: []string{"*"},
 		AllowHeaders: []string{"*"},
 		AllowMethods: []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
@@ -32,7 +30,7 @@ func main() {
 	if err != nil {
 		log.Fatal("Failed to resolve CDN path:", err)
 	}
-	e.Static("/cdn", cdnPath)
+	app.Echo.Static("/cdn", cdnPath)
 
 	// load swagger only for "development" environment
 	if strings.ToLower(CONFIG.Env) == "development" {
@@ -40,12 +38,9 @@ func main() {
 		// @in header
 		// @name Authorization
 		// @description Type "Bearer " followed by a space and JWT token.
-		e.GET("/docs/*", echoSwagger.WrapHandler)
+		app.Echo.GET("/docs/*", echoSwagger.WrapHandler)
 	}
 
-	// initialize rest:route
-	// routev1.Routes(e, DB)
-
 	// and run applications
-	e.Logger.Fatal(e.Start(fmt.Sprintf(":%v", CONFIG.AppPort)))
+	app.Echo.Logger.Fatal(app.Echo.Start(fmt.Sprintf(":%v", CONFIG.AppPort)))
 }
