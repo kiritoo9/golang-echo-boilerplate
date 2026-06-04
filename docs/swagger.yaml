@@ -1,5 +1,27 @@
 basePath: /api
 definitions:
+  dto.AccountRequest:
+    properties:
+      email:
+        example: user@example.com
+        type: string
+      full_name:
+        example: John Doe
+        type: string
+      password:
+        example: password123
+        maxLength: 100
+        minLength: 6
+        type: string
+      phone:
+        example: "628123456789"
+        type: string
+    required:
+    - email
+    - full_name
+    - password
+    - phone
+    type: object
   dto.ErrorResponse:
     properties:
       error:
@@ -67,6 +89,31 @@ definitions:
     required:
     - refresh_token
     type: object
+  dto.RegisterRequest:
+    properties:
+      account:
+        $ref: '#/definitions/dto.AccountRequest'
+      tenant:
+        $ref: '#/definitions/dto.TenantRequest'
+    required:
+    - account
+    - tenant
+    type: object
+  dto.RegisterResponse:
+    properties:
+      message:
+        example: Registration successful
+        type: string
+      tenant_code:
+        example: ABC1234567
+        type: string
+      tenant_id:
+        example: 550e8400-e29b-41d4-a716-446655440001
+        type: string
+      user_id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+    type: object
   dto.RoleResponse:
     properties:
       created_at:
@@ -81,6 +128,35 @@ definitions:
       name:
         example: Admin
         type: string
+    type: object
+  dto.TenantRequest:
+    properties:
+      address:
+        example: 123 Main Street
+        type: string
+      description:
+        example: A great company
+        type: string
+      email:
+        example: contact@company.com
+        type: string
+      name:
+        example: My Company
+        type: string
+      phone:
+        example: "628123456789"
+        type: string
+      profile_banner:
+        example: base64string
+        type: string
+      profile_picture:
+        example: base64string
+        type: string
+      website:
+        example: https://company.com
+        type: string
+    required:
+    - name
     type: object
 info:
   contact:
@@ -130,9 +206,7 @@ paths:
       tags:
       - auth
   /logout:
-    post:
-      consumes:
-      - application/json
+    get:
       description: Invalidate refresh token by deleting session
       produces:
       - application/json
@@ -178,6 +252,32 @@ paths:
           schema:
             $ref: '#/definitions/dto.ErrorResponse'
       summary: Refresh access token
+      tags:
+      - auth
+  /regist:
+    post:
+      consumes:
+      - application/json
+      description: Register a new user and create a tenant with owner role
+      parameters:
+      - description: Registration data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.RegisterRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.RegisterResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      summary: User + Tenant Registration
       tags:
       - auth
   /roles:

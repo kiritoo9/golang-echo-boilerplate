@@ -17,7 +17,7 @@ func NewTenantUsersRepository(db *gorm.DB) *TenantUsersRepository {
 }
 
 // GetTenantUserByUserID retrieves tenant user by user ID
-func (r *TenantUsersRepository) GetTenantUserByUserID(userID string) (*models.TenantUsers, error) {
+func (r *TenantUsersRepository) GetTenantUserByUserID(userID models.UUID) (*models.TenantUsers, error) {
 	var tenantUser models.TenantUsers
 	err := r.DB.Where("user_id = ?", userID).First(&tenantUser).Error
 	if err != nil {
@@ -27,7 +27,7 @@ func (r *TenantUsersRepository) GetTenantUserByUserID(userID string) (*models.Te
 }
 
 // GetTenantUserByUserAndTenant retrieves tenant user by user ID and tenant ID
-func (r *TenantUsersRepository) GetTenantUserByUserAndTenant(userID, tenantID string) (*models.TenantUsers, error) {
+func (r *TenantUsersRepository) GetTenantUserByUserAndTenant(userID, tenantID models.UUID) (*models.TenantUsers, error) {
 	var tenantUser models.TenantUsers
 	err := r.DB.Where("user_id = ? AND tenant_id = ?", userID, tenantID).First(&tenantUser).Error
 	if err != nil {
@@ -37,7 +37,7 @@ func (r *TenantUsersRepository) GetTenantUserByUserAndTenant(userID, tenantID st
 }
 
 // GetTenantUserWithRole retrieves tenant user with role information
-func (r *TenantUsersRepository) GetTenantUserWithRole(userID string) (*models.TenantUsers, *models.Roles, error) {
+func (r *TenantUsersRepository) GetTenantUserWithRole(userID models.UUID) (*models.TenantUsers, *models.Roles, error) {
 	var tenantUser models.TenantUsers
 	err := r.DB.Where("user_id = ?", userID).First(&tenantUser).Error
 	if err != nil {
@@ -51,4 +51,9 @@ func (r *TenantUsersRepository) GetTenantUserWithRole(userID string) (*models.Te
 	}
 
 	return &tenantUser, &role, nil
+}
+
+// CreateTenantUser creates a new tenant user
+func (r *TenantUsersRepository) CreateTenantUser(tenantUser *models.TenantUsers) error {
+	return r.DB.Create(tenantUser).Error
 }

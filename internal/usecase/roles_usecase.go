@@ -43,7 +43,7 @@ func (u *RolesUsecase) GetAllRoles(req dto.GetRolesRequest) (*dto.GetRolesRespon
 	roleResponses := make([]dto.RoleResponse, len(roles))
 	for i, role := range roles {
 		roleResponses[i] = dto.RoleResponse{
-			ID:          role.ID,
+			ID:          role.ID.String(),
 			Name:        role.Name,
 			Description: role.Description,
 			CreatedAt:   role.CreatedAt,

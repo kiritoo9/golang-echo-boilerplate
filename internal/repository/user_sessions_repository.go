@@ -4,7 +4,6 @@ import (
 	"time"
 	"wecomerz-be/internal/models"
 
-	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 
@@ -17,9 +16,9 @@ func NewUserSessionsRepository(db *gorm.DB) *UserSessionsRepository {
 }
 
 // CreateSession creates a new user session
-func (r *UserSessionsRepository) CreateSession(userID, refreshTokenHash string, expiresAt time.Time) error {
+func (r *UserSessionsRepository) CreateSession(userID models.UUID, refreshTokenHash string, expiresAt time.Time) error {
 	session := models.UserSessions{
-		ID:               uuid.New().String(),
+		ID:               models.NewUUID(),
 		UserID:           userID,
 		RefreshTokenHash: refreshTokenHash,
 		ExpiresAt:        expiresAt,
@@ -29,7 +28,7 @@ func (r *UserSessionsRepository) CreateSession(userID, refreshTokenHash string, 
 }
 
 // GetSessionByUserIDAndHash retrieves a session by user ID and refresh token hash
-func (r *UserSessionsRepository) GetSessionByUserIDAndHash(userID, hash string) (*models.UserSessions, error) {
+func (r *UserSessionsRepository) GetSessionByUserIDAndHash(userID models.UUID, hash string) (*models.UserSessions, error) {
 	var session models.UserSessions
 	err := r.DB.Where("user_id = ? AND refresh_token_hash = ? AND deleted_at IS NULL", userID, hash).First(&session).Error
 	if err != nil {
@@ -39,7 +38,7 @@ func (r *UserSessionsRepository) GetSessionByUserIDAndHash(userID, hash string) 
 }
 
 // UpdateSession updates a session with new refresh token hash and expiration
-func (r *UserSessionsRepository) UpdateSession(id, newHash string, newExpiresAt time.Time) error {
+func (r *UserSessionsRepository) UpdateSession(id models.UUID, newHash string, newExpiresAt time.Time) error {
 	now := time.Now()
 	return r.DB.Model(&models.UserSessions{}).Where("id = ?", id).Updates(map[string]interface{}{
 		"refresh_token_hash": newHash,
@@ -49,12 +48,12 @@ func (r *UserSessionsRepository) UpdateSession(id, newHash string, newExpiresAt 
 }
 
 // DeleteSession soft deletes a session by ID
-func (r *UserSessionsRepository) DeleteSession(id string) error {
+func (r *UserSessionsRepository) DeleteSession(id models.UUID) error {
 	return r.DB.Delete(&models.UserSessions{}, "id = ?", id).Error
 }
 
 // DeleteSessionsByUserID soft deletes all sessions for a user
-func (r *UserSessionsRepository) DeleteSessionsByUserID(userID string) error {
+func (r *UserSessionsRepository) DeleteSessionsByUserID(userID models.UUID) error {
 	return r.DB.Where("user_id = ?", userID).Delete(&models.UserSessions{}).Error
 }
 

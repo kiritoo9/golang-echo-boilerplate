@@ -5,7 +5,6 @@ import (
 	"time"
 	"wecomerz-be/internal/models"
 
-	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 )
@@ -26,9 +25,10 @@ func SeedUsers(db *gorm.DB) error {
 	}
 
 	// Create super_admin user
+	roleID := role.ID
 	user := models.Users{
-		ID:             uuid.New().String(),
-		RoleID:         &role.ID,
+		ID:             models.NewUUID(),
+		RoleID:         &roleID,
 		Email:          "superadmin@wecomerz.com",
 		Password:       string(hashedPassword),
 		FullName:       "Super Admin",

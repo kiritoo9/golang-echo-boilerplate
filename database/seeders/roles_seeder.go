@@ -5,26 +5,25 @@ import (
 	"time"
 	"wecomerz-be/internal/models"
 
-	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 
 func SeedRoles(db *gorm.DB) error {
 	roles := []models.Roles{
 		{
-			ID:          uuid.New().String(),
+			ID:          models.NewUUID(),
 			Name:        "super_admin",
 			Description: "Super administrator with full access",
 			CreatedAt:   time.Now(),
 		},
 		{
-			ID:          uuid.New().String(),
+			ID:          models.NewUUID(),
 			Name:        "owner",
 			Description: "Tenant owner with full access to tenant resources",
 			CreatedAt:   time.Now(),
 		},
 		{
-			ID:          uuid.New().String(),
+			ID:          models.NewUUID(),
 			Name:        "admin",
 			Description: "Administrator with limited access",
 			CreatedAt:   time.Now(),

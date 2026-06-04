@@ -11,7 +11,8 @@ func NewAuthRoutes(
 	g *echo.Group,
 	authHandler *handlers.AuthHandler,
 ) {
+	g.POST("/regist", authHandler.Register)
 	g.POST("/login", authHandler.Login)
 	g.POST("/refresh_token", authHandler.RefreshToken)
-	g.POST("/logout", middleware.AuthMiddleware(authHandler.Logout))
+	g.GET("/logout", middleware.AuthMiddleware(authHandler.Logout))
 }

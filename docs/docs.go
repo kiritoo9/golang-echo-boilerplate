@@ -77,16 +77,13 @@ const docTemplate = `{
             }
         },
         "/logout": {
-            "post": {
+            "get": {
                 "security": [
                     {
                         "BearerAuth": []
                     }
                 ],
                 "description": "Invalidate refresh token by deleting session",
-                "consumes": [
-                    "application/json"
-                ],
                 "produces": [
                     "application/json"
                 ],
@@ -149,6 +146,46 @@ const docTemplate = `{
                     },
                     "401": {
                         "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/regist": {
+            "post": {
+                "description": "Register a new user and create a tenant with owner role",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "User + Tenant Registration",
+                "parameters": [
+                    {
+                        "description": "Registration data",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.RegisterRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.RegisterResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
                         "schema": {
                             "$ref": "#/definitions/dto.ErrorResponse"
                         }
@@ -222,6 +259,35 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "dto.AccountRequest": {
+            "type": "object",
+            "required": [
+                "email",
+                "full_name",
+                "password",
+                "phone"
+            ],
+            "properties": {
+                "email": {
+                    "type": "string",
+                    "example": "user@example.com"
+                },
+                "full_name": {
+                    "type": "string",
+                    "example": "John Doe"
+                },
+                "password": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "minLength": 6,
+                    "example": "password123"
+                },
+                "phone": {
+                    "type": "string",
+                    "example": "628123456789"
+                }
+            }
+        },
         "dto.ErrorResponse": {
             "type": "object",
             "properties": {
@@ -319,6 +385,42 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.RegisterRequest": {
+            "type": "object",
+            "required": [
+                "account",
+                "tenant"
+            ],
+            "properties": {
+                "account": {
+                    "$ref": "#/definitions/dto.AccountRequest"
+                },
+                "tenant": {
+                    "$ref": "#/definitions/dto.TenantRequest"
+                }
+            }
+        },
+        "dto.RegisterResponse": {
+            "type": "object",
+            "properties": {
+                "message": {
+                    "type": "string",
+                    "example": "Registration successful"
+                },
+                "tenant_code": {
+                    "type": "string",
+                    "example": "ABC1234567"
+                },
+                "tenant_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440001"
+                },
+                "user_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                }
+            }
+        },
         "dto.RoleResponse": {
             "type": "object",
             "properties": {
@@ -337,6 +439,46 @@ const docTemplate = `{
                 "name": {
                     "type": "string",
                     "example": "Admin"
+                }
+            }
+        },
+        "dto.TenantRequest": {
+            "type": "object",
+            "required": [
+                "name"
+            ],
+            "properties": {
+                "address": {
+                    "type": "string",
+                    "example": "123 Main Street"
+                },
+                "description": {
+                    "type": "string",
+                    "example": "A great company"
+                },
+                "email": {
+                    "type": "string",
+                    "example": "contact@company.com"
+                },
+                "name": {
+                    "type": "string",
+                    "example": "My Company"
+                },
+                "phone": {
+                    "type": "string",
+                    "example": "628123456789"
+                },
+                "profile_banner": {
+                    "type": "string",
+                    "example": "base64string"
+                },
+                "profile_picture": {
+                    "type": "string",
+                    "example": "base64string"
+                },
+                "website": {
+                    "type": "string",
+                    "example": "https://company.com"
                 }
             }
         }

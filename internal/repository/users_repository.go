@@ -27,7 +27,7 @@ func (r *UsersRepository) GetUserByEmail(email string) (*models.Users, error) {
 }
 
 // GetUserByID retrieves a user by ID
-func (r *UsersRepository) GetUserByID(id string) (*models.Users, error) {
+func (r *UsersRepository) GetUserByID(id models.UUID) (*models.Users, error) {
 	var user models.Users
 	err := r.DB.Where("id = ?", id).First(&user).Error
 	if err != nil {
@@ -53,4 +53,9 @@ func (r *UsersRepository) GetUserWithRole(email string) (*models.Users, *models.
 	}
 
 	return &user, &role, nil
+}
+
+// CreateUser creates a new user
+func (r *UsersRepository) CreateUser(user *models.Users) error {
+	return r.DB.Create(user).Error
 }

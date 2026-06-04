@@ -4,28 +4,40 @@ import (
 	"fmt"
 	"time"
 	"wecomerz-be/internal/delivery/http/dto"
+	"wecomerz-be/internal/models"
 	"wecomerz-be/internal/repository"
 	"wecomerz-be/pkg/auth"
+	"wecomerz-be/pkg/images"
 	"wecomerz-be/pkg/jwt"
+	"wecomerz-be/pkg/utils"
 
 	"gorm.io/gorm"
 )
 
 type AuthUsecase struct {
-	usersRepo        *repository.UsersRepository
-	tenantUsersRepo  *repository.TenantUsersRepository
-	userSessionsRepo *repository.UserSessionsRepository
+	usersRepo          *repository.UsersRepository
+	tenantsRepo        *repository.TenantsRepository
+	tenantBranchesRepo *repository.TenantBranchesRepository
+	tenantUsersRepo    *repository.TenantUsersRepository
+	rolesRepo          *repository.RolesRepository
+	userSessionsRepo   *repository.UserSessionsRepository
 }
 
 func NewAuthUsecase(
 	usersRepo *repository.UsersRepository,
+	tenantsRepo *repository.TenantsRepository,
+	tenantBranchesRepo *repository.TenantBranchesRepository,
 	tenantUsersRepo *repository.TenantUsersRepository,
+	rolesRepo *repository.RolesRepository,
 	userSessionsRepo *repository.UserSessionsRepository,
 ) *AuthUsecase {
 	return &AuthUsecase{
-		usersRepo:        usersRepo,
-		tenantUsersRepo:  tenantUsersRepo,
-		userSessionsRepo: userSessionsRepo,
+		usersRepo:          usersRepo,
+		tenantsRepo:        tenantsRepo,
+		tenantBranchesRepo: tenantBranchesRepo,
+		tenantUsersRepo:    tenantUsersRepo,
+		rolesRepo:          rolesRepo,
+		userSessionsRepo:   userSessionsRepo,
 	}
 }
 
@@ -65,7 +77,8 @@ func (u *AuthUsecase) Login(req dto.LoginRequest) (*dto.LoginResponse, error) {
 			return nil, fmt.Errorf("invalid credential")
 		}
 
-		tenantID = &tenantUser.TenantID
+		tenantIDStr := tenantUser.TenantID.String()
+		tenantID = &tenantIDStr
 		if tenantRole != nil {
 			roleName = tenantRole.Name
 		} else {
@@ -74,13 +87,13 @@ func (u *AuthUsecase) Login(req dto.LoginRequest) (*dto.LoginResponse, error) {
 	}
 
 	// Generate access token (24 hours)
-	accessToken, err := jwt.GenerateAccessToken(user.ID, tenantID, roleName, user.Email)
+	accessToken, err := jwt.GenerateAccessToken(user.ID.String(), tenantID, roleName, user.Email)
 	if err != nil {
 		return nil, fmt.Errorf("invalid credential")
 	}
 
 	// Generate refresh token (14 days)
-	refreshToken, err := jwt.GenerateRefreshToken(user.ID, tenantID, roleName, user.Email)
+	refreshToken, err := jwt.GenerateRefreshToken(user.ID.String(), tenantID, roleName, user.Email)
 	if err != nil {
 		return nil, fmt.Errorf("invalid credential")
 	}
@@ -115,8 +128,14 @@ func (u *AuthUsecase) RefreshToken(refreshToken string) (*dto.LoginResponse, err
 	// Hash refresh token and check in database
 	refreshTokenHash := auth.HashRefreshToken(refreshToken)
 
+	// Parse userID from claims
+	userID, err := models.ParseUUID(claims.UserID)
+	if err != nil {
+		return nil, fmt.Errorf("invalid credential")
+	}
+
 	// Check if session exists
-	session, err := u.userSessionsRepo.GetSessionByUserIDAndHash(claims.UserID, refreshTokenHash)
+	session, err := u.userSessionsRepo.GetSessionByUserIDAndHash(userID, refreshTokenHash)
 	if err != nil {
 		return nil, fmt.Errorf("invalid credential")
 	}
@@ -156,5 +175,147 @@ func (u *AuthUsecase) RefreshToken(refreshToken string) (*dto.LoginResponse, err
 
 // Logout handles user logout by deleting all user sessions
 func (u *AuthUsecase) Logout(userID string) error {
-	return u.userSessionsRepo.DeleteSessionsByUserID(userID)
+	parsedUserID, err := models.ParseUUID(userID)
+	if err != nil {
+		return fmt.Errorf("invalid user ID")
+	}
+	return u.userSessionsRepo.DeleteSessionsByUserID(parsedUserID)
+}
+
+// Register handles user + tenant registration
+func (u *AuthUsecase) Register(req dto.RegisterRequest, db *gorm.DB) (*dto.RegisterResponse, error) {
+	// Step 1: Check if email already exists
+	_, err := u.usersRepo.GetUserByEmail(req.Account.Email)
+	if err == nil {
+		return nil, fmt.Errorf("email already registered")
+	}
+	if err != gorm.ErrRecordNotFound {
+		return nil, fmt.Errorf("failed to check email: %w", err)
+	}
+
+	// Step 2: Generate tenant code
+	tenantCode, err := utils.GenerateRandomString(10)
+	if err != nil {
+		return nil, fmt.Errorf("failed to generate tenant code: %w", err)
+	}
+
+	// Step 3: Process images if provided
+	var profilePicturePath, profileBannerPath string
+	if req.Tenant.ProfilePicture != "" {
+		profilePicturePath, err = images.ProcessBase64Image(req.Tenant.ProfilePicture, tenantCode, "profile_picture")
+		if err != nil {
+			return nil, fmt.Errorf("failed to process profile picture: %w", err)
+		}
+	}
+	if req.Tenant.ProfileBanner != "" {
+		profileBannerPath, err = images.ProcessBase64Image(req.Tenant.ProfileBanner, tenantCode, "profile_banner")
+		if err != nil {
+			return nil, fmt.Errorf("failed to process profile banner: %w", err)
+		}
+	}
+
+	// Step 4: Start transaction
+	tx := db.Begin()
+	defer func() {
+		if r := recover(); r != nil {
+			tx.Rollback()
+		}
+	}()
+
+	// Step 5: Get owner role
+	ownerRole, err := u.rolesRepo.GetRoleByName("owner")
+	if err != nil {
+		tx.Rollback()
+		return nil, fmt.Errorf("failed to get owner role: %w", err)
+	}
+
+	// Step 6: Hash password
+	hashedPassword, err := auth.HashPassword(req.Account.Password)
+	if err != nil {
+		tx.Rollback()
+		return nil, fmt.Errorf("failed to hash password: %w", err)
+	}
+
+	// Step 7: Create user
+	userID := models.NewUUID()
+	user := &models.Users{
+		ID:       userID,
+		RoleID:   nil,
+		Email:    req.Account.Email,
+		Password: hashedPassword,
+		FullName: req.Account.FullName,
+		Phone:    req.Account.Phone,
+		IsActive: false,
+	}
+	if err := tx.Create(user).Error; err != nil {
+		tx.Rollback()
+		return nil, fmt.Errorf("failed to create user: %w", err)
+	}
+
+	// Step 8: Create tenant
+	tenantID := models.NewUUID()
+	tenant := &models.Tenants{
+		ID:             tenantID,
+		Code:           tenantCode,
+		Name:           req.Tenant.Name,
+		Description:    req.Tenant.Description,
+		Address:        req.Tenant.Address,
+		Phone:          req.Tenant.Phone,
+		Email:          req.Tenant.Email,
+		Website:        req.Tenant.Website,
+		ProfilePicture: profilePicturePath,
+		ProfileBanner:  profileBannerPath,
+		IsActive:       false,
+	}
+	if err := tx.Create(tenant).Error; err != nil {
+		tx.Rollback()
+		return nil, fmt.Errorf("failed to create tenant: %w", err)
+	}
+
+	// Step 9: Create default branch "Head Office"
+	branchCode, err := utils.GenerateRandomString(10)
+	if err != nil {
+		tx.Rollback()
+		return nil, fmt.Errorf("failed to generate branch code: %w", err)
+	}
+
+	branchID := models.NewUUID()
+	branch := &models.TenantBranches{
+		ID:          branchID,
+		TenantID:    tenantID,
+		Code:        branchCode,
+		Name:        "Head Office",
+		Description: req.Tenant.Description,
+		Address:     req.Tenant.Address,
+		Phone:       req.Tenant.Phone,
+	}
+	if err := tx.Create(branch).Error; err != nil {
+		tx.Rollback()
+		return nil, fmt.Errorf("failed to create branch: %w", err)
+	}
+
+	// Step 10: Create tenant_users entry with owner role
+	tenantUserID := models.NewUUID()
+	tenantUser := &models.TenantUsers{
+		ID:       tenantUserID,
+		TenantID: tenantID,
+		UserID:   userID,
+		RoleID:   ownerRole.ID,
+	}
+	if err := tx.Create(tenantUser).Error; err != nil {
+		tx.Rollback()
+		return nil, fmt.Errorf("failed to create tenant user: %w", err)
+	}
+
+	// Step 11: Commit transaction
+	if err := tx.Commit().Error; err != nil {
+		return nil, fmt.Errorf("failed to commit transaction: %w", err)
+	}
+
+	return &dto.RegisterResponse{
+		Message:    "Registration successful",
+		UserID:     userID.String(),
+		TenantID:   tenantID.String(),
+		TenantCode: tenantCode,
+	}, nil
 }

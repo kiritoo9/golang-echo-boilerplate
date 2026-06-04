@@ -5,7 +5,6 @@ import (
 	"time"
 	"wecomerz-be/internal/models"
 
-	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 )
@@ -20,7 +19,7 @@ func SeedTenantOwner(db *gorm.DB) error {
 
 	// Create tenant
 	tenant := models.Tenants{
-		ID:             uuid.New().String(),
+		ID:             models.NewUUID(),
 		Code:           "TEN-001",
 		Name:           "Demo Tenant",
 		Description:    "Demo tenant for testing purposes",
@@ -51,7 +50,7 @@ func SeedTenantOwner(db *gorm.DB) error {
 
 	// Create tenant branch
 	tenantBranch := models.TenantBranches{
-		ID:          uuid.New().String(),
+		ID:          models.NewUUID(),
 		TenantID:    tenant.ID,
 		Code:        "BR-001",
 		Name:        "Main Branch",
@@ -83,7 +82,7 @@ func SeedTenantOwner(db *gorm.DB) error {
 
 	// Create user (owner)
 	user := models.Users{
-		ID:             uuid.New().String(),
+		ID:             models.NewUUID(),
 		RoleID:         nil, // Role will be determined from tenant_users
 		Email:          "owner@demo.com",
 		Password:       string(hashedPassword),
@@ -111,7 +110,7 @@ func SeedTenantOwner(db *gorm.DB) error {
 
 	// Create tenant_user
 	tenantUser := models.TenantUsers{
-		ID:        uuid.New().String(),
+		ID:        models.NewUUID(),
 		TenantID:  tenant.ID,
 		UserID:    user.ID,
 		RoleID:    ownerRole.ID,

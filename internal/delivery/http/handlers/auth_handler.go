@@ -9,19 +9,23 @@ import (
 	"wecomerz-be/pkg/ratelimiter"
 
 	"github.com/labstack/echo/v4"
+	"gorm.io/gorm"
 )
 
 type AuthHandler struct {
 	authUC      *usecase.AuthUsecase
 	rateLimiter *ratelimiter.IPRateLimiter
+	db          *gorm.DB
 }
 
 func NewAuthHandler(
 	authUC *usecase.AuthUsecase,
+	db *gorm.DB,
 ) *AuthHandler {
 	return &AuthHandler{
 		authUC:      authUC,
 		rateLimiter: ratelimiter.NewLoginRateLimiter(),
+		db:          db,
 	}
 }
 
@@ -111,16 +115,88 @@ func (h *AuthHandler) Login(c echo.Context) error {
 	return c.JSON(http.StatusOK, result)
 }
 
+// Register handles user + tenant registration
+// @Summary User + Tenant Registration
+// @Description Register a new user and create a tenant with owner role
+// @Tags auth
+// @Accept json
+// @Produce json
+// @Param request body dto.RegisterRequest true "Registration data"
+// @Success 200 {object} dto.RegisterResponse
+// @Failure 400 {object} dto.ErrorResponse
+// @Router /regist [post]
+func (h *AuthHandler) Register(c echo.Context) error {
+	// Get client IP
+	clientIP := c.RealIP()
+	if clientIP == "" {
+		ip, _, err := net.SplitHostPort(c.Request().RemoteAddr)
+		if err == nil {
+			clientIP = ip
+		} else {
+			clientIP = c.Request().RemoteAddr
+		}
+	}
+
+	// Bind and validate request
+	var req dto.RegisterRequest
+	if err := c.Bind(&req); err != nil {
+		logger.Error(
+			"failed to bind register request",
+			"ip", clientIP,
+			"err", err,
+		)
+		return c.JSON(http.StatusBadRequest, dto.ErrorResponse{
+			Error: "Invalid request format",
+		})
+	}
+
+	// Validate using Echo's validator
+	if err := c.Validate(&req); err != nil {
+		logger.Error(
+			"failed to validate register request",
+			"ip", clientIP,
+			"err", err,
+		)
+		return c.JSON(http.StatusBadRequest, dto.ErrorResponse{
+			Error: "Validation failed",
+		})
+	}
+
+	// Call usecase
+	result, err := h.authUC.Register(req, h.db)
+	if err != nil {
+		logger.Error(
+			"failed to register",
+			"ip", clientIP,
+			"email", req.Account.Email,
+			"err", err,
+		)
+		return c.JSON(http.StatusBadRequest, dto.ErrorResponse{
+			Error: err.Error(),
+		})
+	}
+
+	// Log successful registration
+	logger.Info(
+		"user registered successfully",
+		"email", req.Account.Email,
+		"ip", clientIP,
+		"user_id", result.UserID,
+		"tenant_id", result.TenantID,
+	)
+
+	return c.JSON(http.StatusOK, result)
+}
+
 // Logout handles user logout
 // @Summary User logout
 // @Description Invalidate refresh token by deleting session
 // @Tags auth
-// @Accept json
 // @Produce json
 // @Security BearerAuth
 // @Success 200 {object} dto.MessageResponse
 // @Failure 401 {object} dto.ErrorResponse
-// @Router /logout [post]
+// @Router /logout [get]
 func (h *AuthHandler) Logout(c echo.Context) error {
 	// Get user_id from context (set by middleware)
 	userID := c.Get("user_id")

@@ -44,17 +44,19 @@ func NewApp(config *configs.Config) *App {
 	// Load repositories
 	rolesRepo := repository.NewRolesRepository(DB)
 	usersRepo := repository.NewUsersRepository(DB)
+	tenantsRepo := repository.NewTenantsRepository(DB)
+	tenantBranchesRepo := repository.NewTenantBranchesRepository(DB)
 	tenantUsersRepo := repository.NewTenantUsersRepository(DB)
 	userSessionsRepo := repository.NewUserSessionsRepository(DB)
 
 	// Load usecases
 	healthUC := usecase.NewHealthUsecase()
-	authUC := usecase.NewAuthUsecase(usersRepo, tenantUsersRepo, userSessionsRepo)
+	authUC := usecase.NewAuthUsecase(usersRepo, tenantsRepo, tenantBranchesRepo, tenantUsersRepo, rolesRepo, userSessionsRepo)
 	rolesUC := usecase.NewRolesUsecase(rolesRepo)
 
 	// load handlers
 	healthHandler := handlers.NewHealthHandler(healthUC)
-	authHandler := handlers.NewAuthHandler(authUC)
+	authHandler := handlers.NewAuthHandler(authUC, DB)
 	rolesHandler := handlers.NewRolesHandler(rolesUC)
 
 	// load routes

@@ -53,3 +53,13 @@ func (r *RolesRepository) GetAll(page, limit int, search, orderBy, orderDir stri
 
 	return roles, total, nil
 }
+
+// GetRoleByName retrieves a role by name
+func (r *RolesRepository) GetRoleByName(name string) (*models.Roles, error) {
+	var role models.Roles
+	err := r.DB.Where("name = ?", name).First(&role).Error
+	if err != nil {
+		return nil, err
+	}
+	return &role, nil
+}
