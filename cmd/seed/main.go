@@ -9,7 +9,7 @@ import (
 )
 
 func main() {
-	DB, _ := pgsql.Connection(configs.LoadConfig())
+	DB := pgsql.Connection(configs.LoadConfig())
 
 	fmt.Println("Starting database seeding...")
 	fmt.Println("==============================")
@@ -24,6 +24,12 @@ func main() {
 	fmt.Println("\nSeeding users...")
 	if err := seeders.SeedUsers(DB); err != nil {
 		log.Fatalf("Failed to seed users: %v", err)
+	}
+
+	// Seed tenant owner
+	fmt.Println("\nSeeding tenant owner...")
+	if err := seeders.SeedTenantOwner(DB); err != nil {
+		log.Fatalf("Failed to seed tenant owner: %v", err)
 	}
 
 	fmt.Println("==============================")

@@ -8,7 +8,7 @@ import (
 )
 
 func main() {
-	DB, _ := pgsql.Connection(configs.LoadConfig())
+	DB := pgsql.Connection(configs.LoadConfig())
 
 	// Run migrations
 	fmt.Println("Starting database migration...")

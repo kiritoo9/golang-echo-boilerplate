@@ -12,6 +12,7 @@ func Migrate(DB *gorm.DB) {
 	err := DB.AutoMigrate(
 		&models.Roles{},
 		&models.Users{},
+		&models.UserSessions{},
 		&models.Tenants{},
 		&models.TenantAgents{},
 		&models.TenantBranches{},

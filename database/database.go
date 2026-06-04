@@ -1,9 +1,10 @@
-package pgsql
+package database
 
 import (
 	"fmt"
 	"log"
 	"strings"
+	"time"
 	"wecomerz-be/configs"
 
 	"gorm.io/driver/postgres"
@@ -29,5 +30,11 @@ func Connection(config configs.Config) *gorm.DB {
 	if err != nil {
 		log.Fatal("Failed to connect to database", err)
 	}
+
+	sqlDB, _ := DB.DB()
+	sqlDB.SetMaxIdleConns(25)
+	sqlDB.SetMaxOpenConns(100)
+	sqlDB.SetConnMaxIdleTime(5 * time.Minute)
+	sqlDB.SetConnMaxLifetime(2 * time.Hour)
 	return DB
 }
